@@ -1,14 +1,51 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { onMounted } from "vue";
+import { useCurrencyStore } from "@/stores/currencies";
+
+const { currencies, setCurrencies } = useCurrencyStore();
+
+onMounted(async () => {
+  const response = await fetch("https://api.frankfurter.dev/v1/currencies");
+  const data = await response.json();
+
+  const currencySymbols = Object.keys(data);
+
+  setCurrencies(
+    currencySymbols.map((cs) => ({ symbol: cs, country: data[cs] }))
+  );
+});
+</script>
 
 <template>
-  <main>
-    <div class="flex flex-direction-col container">
-      <div class="flex exchange-container">
+  <main
+    class="w-screen h-screen text-white bg-primary flex flex-col items-center justify-center"
+  >
+    <div class="max-w-[800px] h-fit p-8 shadow-md rounded-md bg-secondary">
+      <h4>Exchange Money</h4>
+      <div class="flex items-center gap-4">
+        <div>
+          <div class="max-w-[290px] overflow-hidden flex py-2 select-none">
+            <span
+              v-for="c in currencies"
+              class="bg-tag px-2 border border-gray-400 h-10 flex items-center justify-center"
+            >
+              {{ c.symbol }}
+            </span>
+          </div>
         <label>
           <span class="lato-regular">From</span>
           <input type="number" name="fromCurrency" class="exchange-input" />
         </label>
         <span>&LeftArrowRightArrow;</span>
+        <div>
+          <div class="max-w-[290px] overflow-hidden flex py-2 select-none">
+            <span
+              v-for="c in currencies"
+              class="bg-tag px-2 border border-gray-400 h-10 flex items-center justify-center"
+            >
+              {{ c.symbol }}
+            </span>
+          </div>
         <label>
           <span class="lato-regular">To</span>
           <input type="number" name="toCurrency" class="exchange-input" />

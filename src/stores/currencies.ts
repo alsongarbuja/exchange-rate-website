@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue';
 import { defineStore } from 'pinia';
 
-export const currencyStore = defineStore('currencies', () => {
+export const useCurrencyStore = defineStore('currencies', () => {
   const currencies = ref([{
     country: "",
     symbol: "",
