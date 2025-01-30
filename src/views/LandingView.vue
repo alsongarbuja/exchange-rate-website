@@ -1,8 +1,26 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
+import { storeToRefs } from "pinia";
+
 import { useCurrencyStore } from "@/stores/currencies";
 
-const { currencies, setCurrencies } = useCurrencyStore();
+const currentLeft = ref("");
+const currentRight = ref("");
+
+const leftValue = ref("10");
+const rightValue = ref("");
+
+const currencyStore = useCurrencyStore();
+const { currencies } = storeToRefs(currencyStore);
+
+function convert(from: string, to: string, amount: number) {
+  fetch(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`)
+    .then((resp) => resp.json())
+    .then((data) => {
+      const convertedAmount = (amount * data.rates[to]).toFixed(2);
+      rightValue.value = convertedAmount;
+    });
+}
 
 onMounted(async () => {
   const response = await fetch("https://api.frankfurter.dev/v1/currencies");
@@ -10,7 +28,10 @@ onMounted(async () => {
 
   const currencySymbols = Object.keys(data);
 
-  setCurrencies(
+  currentLeft.value = currencySymbols[0];
+  currentRight.value = currencySymbols[1];
+
+  currencyStore.setCurrencies(
     currencySymbols.map((cs) => ({ symbol: cs, country: data[cs] }))
   );
 });
@@ -18,41 +39,50 @@ onMounted(async () => {
 
 <template>
   <main
-    class="w-screen h-screen text-white bg-primary flex flex-col items-center justify-center"
+    class="flex flex-col items-center justify-center w-screen h-screen text-white bg-primary"
   >
     <div class="max-w-[800px] h-fit p-8 shadow-md rounded-md bg-secondary">
       <h4>Exchange Money</h4>
       <div class="flex items-center gap-4">
         <div>
-          <div class="max-w-[290px] overflow-hidden flex py-2 select-none">
-            <span
-              v-for="c in currencies"
-              class="bg-tag px-2 border border-gray-400 h-10 flex items-center justify-center"
+          <div class="flex py-2 overflow-hidden select-none">
+            <button
+              v-for="c in currencyStore.getStartingCurrencies()"
+              class="flex items-center justify-center h-10 px-2 border border-gray-400"
+              :class="{ 'bg-tag': currentLeft === c.symbol }"
+              @click="currentLeft = c.symbol"
             >
               {{ c.symbol }}
-            </span>
+            </button>
           </div>
           <label>
-            <span class="lato-regular">From</span>
-            <input type="number" name="fromCurrency" class="exchange-input" />
+            <input type="number" class="exchange-input" v-model="leftValue" />
           </label>
         </div>
         <span>&LeftArrowRightArrow;</span>
         <div>
-          <div class="max-w-[290px] overflow-hidden flex py-2 select-none">
-            <span
-              v-for="c in currencies"
-              class="bg-tag px-2 border border-gray-400 h-10 flex items-center justify-center"
+          <div class="flex py-2 overflow-hidden select-none">
+            <button
+              v-for="c in currencyStore.getStartingCurrencies()"
+              class="flex items-center justify-center h-10 px-2 border border-gray-400"
+              :class="{ 'bg-tag': currentRight === c.symbol }"
+              @click="currentRight = c.symbol"
             >
               {{ c.symbol }}
-            </span>
+            </button>
           </div>
           <label>
-            <span class="lato-regular">To</span>
-            <input type="number" name="toCurrency" class="exchange-input" />
+            <input type="number" class="exchange-input" v-model="rightValue" />
           </label>
         </div>
       </div>
+      <button
+        type="button"
+        class="p-2 mt-2 text-white bg-blue-600 rounded-md"
+        @click="() => convert(currentLeft, currentRight, Number(leftValue))"
+      >
+        Convert
+      </button>
     </div>
     <div class="flex"></div>
   </main>

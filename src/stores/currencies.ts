@@ -14,5 +14,9 @@ export const useCurrencyStore = defineStore('currencies', () => {
     currencies.value = curr;
   }
 
-  return { setCurrencies, currencies }
+  function getStartingCurrencies() {
+    return currencies.value.slice(0, 7)
+  }
+
+  return { setCurrencies, currencies, getStartingCurrencies }
 });
