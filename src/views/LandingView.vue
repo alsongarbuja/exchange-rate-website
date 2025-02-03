@@ -41,18 +41,27 @@ onMounted(async () => {
   <main
     class="flex flex-col items-center justify-center w-screen h-screen text-white bg-primary"
   >
-    <div class="max-w-[800px] h-fit p-8 shadow-md rounded-md bg-secondary">
+    <div class="p-8 rounded-md shadow-md w-fit h-fit bg-secondary">
       <h4>Exchange Money</h4>
       <div class="flex items-center gap-4">
         <div>
-          <div class="flex py-2 overflow-hidden select-none">
+          <div class="flex py-4 overflow-hidden select-none">
             <button
-              v-for="c in currencyStore.getStartingCurrencies()"
-              class="flex items-center justify-center h-10 px-2 border border-gray-400"
-              :class="{ 'bg-tag': currentLeft === c.symbol }"
+              v-for="(c, index) in currencyStore.getStartingCurrencies()"
+              class="flex items-center justify-center h-10 px-2 py-4 border border-gray-400"
+              :class="{
+                'bg-tag': currentLeft === c.symbol,
+                'rounded-l-md': index === 0,
+              }"
               @click="currentLeft = c.symbol"
             >
               {{ c.symbol }}
+            </button>
+            <button
+              type="button"
+              class="h-10 px-1 border border-white rounded-r-md bg-primary"
+            >
+              <span class="inline-block rotate-90">&blacktriangleright;</span>
             </button>
           </div>
           <label>
@@ -63,12 +72,21 @@ onMounted(async () => {
         <div>
           <div class="flex py-2 overflow-hidden select-none">
             <button
-              v-for="c in currencyStore.getStartingCurrencies()"
+              v-for="(c, index) in currencyStore.getStartingCurrencies()"
               class="flex items-center justify-center h-10 px-2 border border-gray-400"
-              :class="{ 'bg-tag': currentRight === c.symbol }"
+              :class="{
+                'bg-tag': currentRight === c.symbol,
+                'rounded-l-md': index === 0,
+              }"
               @click="currentRight = c.symbol"
             >
               {{ c.symbol }}
+            </button>
+            <button
+              type="button"
+              class="h-10 px-1 border border-white rounded-r-md bg-primary"
+            >
+              <span class="inline-block rotate-90">&blacktriangleright;</span>
             </button>
           </div>
           <label>
