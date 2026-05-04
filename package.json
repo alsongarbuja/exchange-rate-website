@@ -13,7 +13,9 @@
     "type-check": "vue-tsc --build"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.2.4",
     "pinia": "^2.3.0",
+    "tailwindcss": "^4.2.4",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
@@ -26,14 +28,11 @@
     "@vitejs/plugin-vue-jsx": "^4.1.1",
     "@vue/test-utils": "^2.4.6",
     "@vue/tsconfig": "^0.7.0",
-    "autoprefixer": "^10.4.20",
     "chromedriver": "^131.0.4",
     "geckodriver": "^5.0.0",
     "jsdom": "^25.0.1",
     "nightwatch": "^3.9.0",
     "npm-run-all2": "^7.0.2",
-    "postcss": "^8.5.1",
-    "tailwindcss": "^3.4.17",
     "ts-node": "^10.9.2",
     "typescript": "~5.6.3",
     "vite": "^6.0.5",
