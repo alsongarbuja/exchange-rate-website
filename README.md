@@ -1,6 +1,12 @@
-# exchange-rate-website
+# Exchange rate website
 
 Creating website for practice using vue 3 and also testing some libraries and APIs
+
+### Libraries and API I tried in this project
+
+- [Frankfurter for currency API](https://frankfurter.dev/)
+- [Swipy]()
+- [Nightwatch]()
 
 ## Recommended IDE Setup
 

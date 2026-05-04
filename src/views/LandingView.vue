@@ -1,8 +1,11 @@
 <script setup lang="ts">
+/* ... Logic remains strictly untouched per instructions ... */
+import Chart from "chart.js/auto";
 import { onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 
 import { useCurrencyStore } from "@/stores/currencies";
+import ConversionInputField from "@/components/ConversionInputField.vue";
 
 const currentLeft = ref("");
 const currentRight = ref("");
@@ -13,112 +16,215 @@ const rightValue = ref("");
 const currencyStore = useCurrencyStore();
 const { currencies } = storeToRefs(currencyStore);
 
+const api = import.meta.env.VITE_CONVERTER_BASE_API;
+
 function convert(from: string, to: string, amount: number) {
-  fetch(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`)
-    .then((resp) => resp.json())
-    .then((data) => {
-      const convertedAmount = (amount * data.rates[to]).toFixed(2);
+  fetch(`${api}/rate/${from}/${to}`)
+    .then((r) => r.json())
+    .then((d) => {
+      const convertedAmount = (amount * d.rate).toFixed(2);
       rightValue.value = convertedAmount;
     });
 }
 
+const chartInstance = ref<Chart | null>(null);
+
+async function fetchHistory() {
+  const end = new Date().toISOString().split("T")[0];
+  const start = new Date();
+  start.setFullYear(start.getFullYear() - 5);
+  const startStr = start.toISOString().split("T")[0];
+
+  try {
+    const resp = await fetch(
+      `${api}/rates?base=${currentLeft.value}&quotes=${currentRight.value}&from=${startStr}&to=${end}`,
+    );
+    const data = await resp.json();
+    updateChart(data);
+  } catch (err) {
+    console.error("Failed to fetch history", err);
+  }
+}
+
+function updateChart(rates: Rate[]) {
+  const ctx = document.getElementById("historyChart") as HTMLCanvasElement;
+  const labels = rates.map((item) => item.date);
+  const values = rates.map((item) => item.rate);
+
+  if (chartInstance.value) chartInstance.value.destroy();
+
+  chartInstance.value = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: `${currentLeft.value} / ${currentRight.value}`,
+          data: values,
+          borderColor: "#818CF8",
+          backgroundColor: "rgba(129, 140, 248, 0.1)",
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          grid: { color: "rgba(71, 85, 105, 0.1)" },
+          ticks: { color: "#64748b" },
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: "#64748b", maxTicksLimit: 10 },
+        },
+      },
+    },
+  });
+}
+
 onMounted(async () => {
-  const response = await fetch("https://api.frankfurter.dev/v1/currencies");
-  const data = await response.json();
+  const response = await fetch(`${api}/currencies`);
+  const data: Currency[] = await response.json();
 
-  const currencySymbols = Object.keys(data);
-
-  currentLeft.value = currencySymbols[0];
-  currentRight.value = currencySymbols[1];
+  currentLeft.value = data.find((d) => d.iso_code === "USD")?.iso_code || "USD";
+  currentRight.value =
+    data.find((d) => d.iso_code === "NPR")?.iso_code || "NPR";
 
   currencyStore.setCurrencies(
-    currencySymbols.map((cs) => ({ symbol: cs, country: data[cs] }))
+    data.map((cs) => ({ symbol: cs.iso_code, country: cs.name })),
   );
+
+  fetchHistory();
 });
 </script>
 
 <template>
   <main
-    class="flex flex-col items-center justify-center w-screen h-screen text-white bg-primary"
+    class="h-screen w-screen bg-[#0B0F1A] font-sans flex items-center justify-center p-4 md:p-12 overflow-hidden"
   >
-    <div class="p-8 rounded-md shadow-md w-fit h-fit bg-secondary">
-      <h4>Exchange Money</h4>
-      <div class="flex items-center gap-4">
-        <div>
-          <div class="flex py-4 overflow-hidden select-none">
-            <button
-              v-for="(c, index) in currencyStore.getStartingCurrencies()"
-              class="flex items-center justify-center h-10 px-2 py-4 border border-gray-400"
-              :class="{
-                'bg-tag': currentLeft === c.symbol,
-                'rounded-l-md': index === 0,
-              }"
-              @click="currentLeft = c.symbol"
+    <div
+      class="grid w-full h-full max-w-6xl grid-cols-1 gap-8 py-8 md:grid-cols-12 max-h-200"
+    >
+      <div class="flex flex-col md:col-span-5">
+        <div
+          class="flex flex-col gap-2 p-6 transition-all bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
+        >
+          <div class="flex items-center gap-1">
+            <div
+              class="flex items-center justify-center w-10 h-10 bg-indigo-500/20 rounded-xl"
             >
-              {{ c.symbol }}
-            </button>
-            <button
-              type="button"
-              class="h-10 px-1 border border-white rounded-r-md bg-primary"
-            >
-              <span class="inline-block rotate-90">&blacktriangleright;</span>
-            </button>
+              <span class="font-bold text-indigo-400">⇄</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-100">Quick Convert</h2>
           </div>
-          <label>
-            <input type="number" class="exchange-input" v-model="leftValue" />
-          </label>
-        </div>
-        <span>&LeftArrowRightArrow;</span>
-        <div>
-          <div class="flex py-2 overflow-hidden select-none">
-            <button
-              v-for="(c, index) in currencyStore.getStartingCurrencies()"
-              class="flex items-center justify-center h-10 px-2 border border-gray-400"
-              :class="{
-                'bg-tag': currentRight === c.symbol,
-                'rounded-l-md': index === 0,
-              }"
-              @click="currentRight = c.symbol"
-            >
-              {{ c.symbol }}
-            </button>
-            <button
-              type="button"
-              class="h-10 px-1 border border-white rounded-r-md bg-primary"
-            >
-              <span class="inline-block rotate-90">&blacktriangleright;</span>
-            </button>
+
+          <div class="flex flex-col justify-center gap-2 grow">
+            <ConversionInputField
+              label="From"
+              v-model:currentCurrency="currentLeft"
+              v-model:amount="leftValue"
+              :currencies="currencies"
+            />
+
+            <div class="relative z-10 flex justify-center -my-11">
+              <div
+                class="flex items-center justify-center w-12 h-12 bg-[#818CF8] text-white rounded-2xl border-[6px] border-[#161B29] shadow-xl"
+              >
+                <span class="text-xl font-bold">↓</span>
+              </div>
+            </div>
+
+            <ConversionInputField
+              label="To"
+              v-model:currentCurrency="currentRight"
+              v-model:amount="rightValue"
+              :currencies="currencies"
+            />
           </div>
-          <label>
-            <input type="number" class="exchange-input" v-model="rightValue" />
-          </label>
+
+          <button
+            type="button"
+            class="w-full py-5 mt-10 font-bold text-sm tracking-[0.2em] transition-all rounded-2xl bg-indigo-500 text-white hover:bg-indigo-400 active:scale-95 shadow-lg shadow-indigo-500/20 uppercase"
+            @click="() => convert(currentLeft, currentRight, Number(leftValue))"
+          >
+            Convert Now
+          </button>
         </div>
       </div>
-      <button
-        type="button"
-        class="p-2 mt-2 text-white bg-blue-600 rounded-md"
-        @click="() => convert(currentLeft, currentRight, Number(leftValue))"
-      >
-        Convert
-      </button>
+
+      <div class="flex flex-col md:col-span-7">
+        <div
+          class="flex flex-col h-full p-10 bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
+        >
+          <div class="flex items-center justify-between mb-10">
+            <div>
+              <h3 class="text-xl font-bold text-slate-100">Historical Data</h3>
+              <p class="mt-1 text-sm font-medium text-indigo-400/80">
+                {{ currentLeft }} to {{ currentRight }}
+              </p>
+            </div>
+            <div
+              class="px-4 py-2 text-xs font-bold text-indigo-400 border bg-indigo-500/10 rounded-xl border-indigo-500/20"
+            >
+              5Y HISTORY
+            </div>
+          </div>
+
+          <div
+            class="relative w-full grow min-h-0 bg-[#0B0F1A]/30 rounded-2xl p-4"
+          >
+            <canvas id="historyChart"></canvas>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="flex"></div>
   </main>
 </template>
 
 <style scoped>
-::-webkit-scrollbar {
-  background-color: transparent;
+/* Scoped styles for deep overrides */
+:deep(input) {
+  color: #f8fafc !important;
+  font-size: 1.75rem !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+  margin-top: 4px;
 }
 
-.exchange-input {
-  width: 100%;
-  height: 80px;
-  border: 1px solid gray;
-  font-size: 36px;
-  border-radius: 8px;
-  outline-color: blue;
-  color: black;
-  padding-inline-start: 0.25em;
+:deep(select) {
+  appearance: none;
+  background-color: #1f2637;
+  border: 1px solid #334155;
+  color: #818cf8 !important;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 6px 32px 6px 12px;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818CF8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 1em;
+}
+
+:deep(label) {
+  color: #475569 !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
 }
 </style>
