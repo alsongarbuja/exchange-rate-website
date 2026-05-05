@@ -208,41 +208,33 @@ onUnmounted(() => {
 /* Scoped styles for deep overrides */
 :deep(input) {
   color: #f8fafc !important;
-  font-size: 1.75rem !important;
-  font-weight: 600 !important;
+  /* Removed fixed font size here to let the component control it */
   background: transparent !important;
-  margin-top: 4px;
 }
 
+/* Ensure the select menu behaves inside the container */
 :deep(select) {
   appearance: none;
   background-color: #1f2637;
   border: 1px solid #334155;
   color: #818cf8 !important;
   font-weight: 700;
-  border-radius: 12px;
-  padding: 6px 32px 6px 12px;
+  border-radius: 10px;
+  padding: 4px 28px 4px 10px;
   background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818CF8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 1em;
+  background-position: right 10px center;
+  background-size: 0.9em;
 }
 
-:deep(label) {
-  color: #475569 !important;
-  font-size: 0.7rem !important;
-  font-weight: 800 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
+/* Utility to clean up number inputs */
+:deep(input::-webkit-outer-spin-button),
+:deep(input::-webkit-inner-spin-button) {
   -webkit-appearance: none;
   margin: 0;
 }
 
-input[type="number"] {
+:deep(input[type="number"]) {
   -moz-appearance: textfield;
 }
 </style>
