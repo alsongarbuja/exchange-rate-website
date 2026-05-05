@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/* ... Logic remains strictly untouched per instructions ... */
 import Chart from "chart.js/auto";
-import { onMounted, ref } from "vue";
+import { createSwapy, type Swapy } from "swapy";
+import { onMounted, onUnmounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 
 import { useCurrencyStore } from "@/stores/currencies";
@@ -15,6 +15,9 @@ const rightValue = ref("");
 
 const currencyStore = useCurrencyStore();
 const { currencies } = storeToRefs(currencyStore);
+
+const swapy = ref<Swapy | null>(null);
+const container = ref<HTMLDivElement | null>();
 
 const api = import.meta.env.VITE_CONVERTER_BASE_API;
 
@@ -88,6 +91,14 @@ function updateChart(rates: Rate[]) {
 }
 
 onMounted(async () => {
+  if (container.value) {
+    swapy.value = createSwapy(container.value);
+
+    swapy.value?.onSwap((event) => {
+      console.log("swap", event);
+    });
+  }
+
   const response = await fetch(`${api}/currencies`);
   const data: Currency[] = await response.json();
 
@@ -101,6 +112,10 @@ onMounted(async () => {
 
   fetchHistory();
 });
+
+onUnmounted(() => {
+  swapy.value?.destroy();
+});
 </script>
 
 <template>
@@ -108,10 +123,12 @@ onMounted(async () => {
     class="h-screen w-screen bg-[#0B0F1A] font-sans flex items-center justify-center p-4 md:p-12 overflow-hidden"
   >
     <div
-      class="grid w-full h-full max-w-6xl grid-cols-1 gap-8 py-8 md:grid-cols-12 max-h-200"
+      ref="container"
+      class="grid w-full h-full max-w-6xl grid-cols-1 gap-8 py-8 main-container md:grid-cols-12 max-h-200"
     >
-      <div class="flex flex-col md:col-span-5">
+      <div data-swapy-slot="converter" class="flex flex-col md:col-span-5">
         <div
+          data-swapy-item="converter"
           class="flex flex-col gap-2 p-6 transition-all bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
         >
           <div class="flex items-center gap-1">
@@ -157,8 +174,9 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="flex flex-col md:col-span-7">
+      <div data-swapy-slot="history-graph" class="flex flex-col md:col-span-7">
         <div
+          data-swapy-item="history-graph"
           class="flex flex-col h-full p-10 bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
         >
           <div class="flex items-center justify-between mb-10">

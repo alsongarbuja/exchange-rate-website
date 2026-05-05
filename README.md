@@ -5,8 +5,8 @@ Creating website for practice using vue 3 and also testing some libraries and AP
 ### Libraries and API I tried in this project
 
 - [Frankfurter for currency API](https://frankfurter.dev/)
-- [Swipy]()
-- [Nightwatch]()
+- [Swapy](https://swapy.tahazsh.com/)
+- [Nightwatch](https://nightwatchjs.org/)
 
 ## Recommended IDE Setup
 
