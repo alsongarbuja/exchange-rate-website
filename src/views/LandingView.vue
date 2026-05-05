@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import Chart from "chart.js/auto";
 import { createSwapy, type Swapy } from "swapy";
-import { onMounted, onUnmounted, ref } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 
 import { useCurrencyStore } from "@/stores/currencies";
 import ConversionInputField from "@/components/ConversionInputField.vue";
 
-const currentLeft = ref("");
-const currentRight = ref("");
+const currentFromCurrency = ref("");
+const currentToCurrency = ref("");
 
-const leftValue = ref("10");
-const rightValue = ref("");
+const fromAmount = ref("1");
+const toAmount = ref("");
 
 const currencyStore = useCurrencyStore();
 const { currencies } = storeToRefs(currencyStore);
@@ -22,11 +22,13 @@ const container = ref<HTMLDivElement | null>();
 const api = import.meta.env.VITE_CONVERTER_BASE_API;
 
 function convert(from: string, to: string, amount: number) {
+  console.log(from, to, amount);
+
   fetch(`${api}/rate/${from}/${to}`)
     .then((r) => r.json())
     .then((d) => {
       const convertedAmount = (amount * d.rate).toFixed(2);
-      rightValue.value = convertedAmount;
+      toAmount.value = convertedAmount;
     });
 }
 
@@ -40,7 +42,7 @@ async function fetchHistory() {
 
   try {
     const resp = await fetch(
-      `${api}/rates?base=${currentLeft.value}&quotes=${currentRight.value}&from=${startStr}&to=${end}`,
+      `${api}/rates?base=${currentFromCurrency.value}&quotes=${currentToCurrency.value}&from=${startStr}&to=${end}&group=month`,
     );
     const data = await resp.json();
     updateChart(data);
@@ -62,7 +64,7 @@ function updateChart(rates: Rate[]) {
       labels,
       datasets: [
         {
-          label: `${currentLeft.value} / ${currentRight.value}`,
+          label: `${currentFromCurrency.value} / ${currentToCurrency.value}`,
           data: values,
           borderColor: "#818CF8",
           backgroundColor: "rgba(129, 140, 248, 0.1)",
@@ -90,6 +92,31 @@ function updateChart(rates: Rate[]) {
   });
 }
 
+watch(
+  [currentFromCurrency, currentToCurrency],
+  ([newFrom, newTo], [oldFrom, oldTo]) => {
+    if (newFrom === oldFrom && newTo === oldTo) return;
+
+    if (newFrom === newTo) {
+      if (newFrom !== oldFrom) {
+        currentToCurrency.value = oldFrom;
+        return;
+      }
+      if (newTo !== oldTo) {
+        currentFromCurrency.value = oldTo;
+        return;
+      }
+    }
+
+    convert(
+      currentFromCurrency.value,
+      currentToCurrency.value,
+      +fromAmount.value,
+    );
+    fetchHistory();
+  },
+);
+
 onMounted(async () => {
   if (container.value) {
     swapy.value = createSwapy(container.value);
@@ -102,14 +129,16 @@ onMounted(async () => {
   const response = await fetch(`${api}/currencies`);
   const data: Currency[] = await response.json();
 
-  currentLeft.value = data.find((d) => d.iso_code === "USD")?.iso_code || "USD";
-  currentRight.value =
+  currentFromCurrency.value =
+    data.find((d) => d.iso_code === "USD")?.iso_code || "USD";
+  currentToCurrency.value =
     data.find((d) => d.iso_code === "NPR")?.iso_code || "NPR";
 
   currencyStore.setCurrencies(
     data.map((cs) => ({ symbol: cs.iso_code, country: cs.name })),
   );
 
+  convert(currentFromCurrency.value, currentToCurrency.value, 1);
   fetchHistory();
 });
 
@@ -143,8 +172,8 @@ onUnmounted(() => {
           <div class="flex flex-col justify-center gap-2 grow">
             <ConversionInputField
               label="From"
-              v-model:currentCurrency="currentLeft"
-              v-model:amount="leftValue"
+              v-model:currentCurrency="currentFromCurrency"
+              v-model:amount="fromAmount"
               :currencies="currencies"
             />
 
@@ -158,8 +187,8 @@ onUnmounted(() => {
 
             <ConversionInputField
               label="To"
-              v-model:currentCurrency="currentRight"
-              v-model:amount="rightValue"
+              v-model:currentCurrency="currentToCurrency"
+              v-model:amount="toAmount"
               :currencies="currencies"
             />
           </div>
@@ -167,7 +196,14 @@ onUnmounted(() => {
           <button
             type="button"
             class="w-full py-5 mt-10 font-bold text-sm tracking-[0.2em] transition-all rounded-2xl bg-indigo-500 text-white hover:bg-indigo-400 active:scale-95 shadow-lg shadow-indigo-500/20 uppercase"
-            @click="() => convert(currentLeft, currentRight, Number(leftValue))"
+            @click="
+              () =>
+                convert(
+                  currentFromCurrency,
+                  currentToCurrency,
+                  Number(fromAmount),
+                )
+            "
           >
             Convert Now
           </button>
@@ -183,7 +219,7 @@ onUnmounted(() => {
             <div>
               <h3 class="text-xl font-bold text-slate-100">Historical Data</h3>
               <p class="mt-1 text-sm font-medium text-indigo-400/80">
-                {{ currentLeft }} to {{ currentRight }}
+                {{ currentFromCurrency }} to {{ currentToCurrency }}
               </p>
             </div>
             <div

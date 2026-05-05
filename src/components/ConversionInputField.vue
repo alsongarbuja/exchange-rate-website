@@ -24,10 +24,9 @@ const selectedCurrency = computed({
       <span class="text-xs font-black tracking-widest uppercase text-slate-500">
         {{ props.label }}
       </span>
-      <!-- Added max-width and truncate to prevent overflow -->
       <select
         v-model="selectedCurrency"
-        class="max-w-[150px] truncate pb-1 font-bold transition-all bg-transparent border-b outline-none cursor-pointer text-indigo-400 border-indigo-500/20 hover:border-indigo-400"
+        class="pb-1 font-bold text-indigo-400 truncate transition-all bg-transparent border-b outline-none cursor-pointer max-w-45 border-indigo-500/20 hover:border-indigo-400"
       >
         <option
           v-for="c in currencies"
@@ -40,7 +39,6 @@ const selectedCurrency = computed({
       </select>
     </div>
 
-    <!-- Enhanced input visual: Added background and border to signify it's an input -->
     <div
       class="relative flex items-center px-4 py-3 border rounded-2xl bg-[#0B0F1A]/50 border-slate-700/50 group-hover:border-indigo-500/20 transition-colors"
     >
