@@ -23,6 +23,8 @@ const { currencies } = storeToRefs(currencyStore);
 const swapy = ref<Swapy | null>(null);
 const container = ref<HTMLDivElement | null>();
 
+const currentRates = ref<Rate[]>([]);
+
 function convert(
   base: string,
   quote: string,
@@ -64,6 +66,7 @@ async function fetchHistory() {
       `${API}/rates?base=${currentFromCurrency.value}&quotes=${currentToCurrency.value}&from=${startStr}&to=${end}&group=month`,
     );
     const data = await resp.json();
+    currentRates.value = data;
     updateChart(data);
   } catch (err) {
     console.error("Failed to fetch history", err);
@@ -164,9 +167,13 @@ onMounted(async () => {
   if (container.value) {
     swapy.value = createSwapy(container.value);
 
-    // swapy.value?.onSwap((event) => {
-    //   console.log("swap", event);
-    // });
+    swapy.value?.onSwap((event) => {
+      // setTimeout(() => {
+      //   if (currentRates.value.length > 0) {
+      //     updateChart(currentRates.value);
+      //   }
+      // }, 50);
+    });
   }
 
   const response = await fetch(`${API}/currencies`);
@@ -192,28 +199,63 @@ onUnmounted(() => {
 
 <template>
   <main
-    class="h-screen w-screen bg-[#0B0F1A] font-sans flex items-center justify-center p-4 md:p-12 overflow-hidden"
+    class="h-screen w-screen bg-[#0B0F1A] flex flex-col gap-4 items-center justify-center p-4 md:p-12 overflow-hidden"
   >
+    <!-- PAGE TITLE -->
+    <div class="mb-8 text-center select-none">
+      <h1
+        class="text-4xl font-extrabold tracking-tight text-transparent md:text-5xl bg-clip-text bg-linear-to-r from-indigo-400 to-cyan-400"
+      >
+        Global Currency Exchange
+      </h1>
+      <p class="mt-2 text-sm font-medium text-slate-400">
+        Drag and drop panels to arrange your workspace
+      </p>
+    </div>
+
     <div
       ref="container"
-      class="grid w-full h-full max-w-6xl grid-cols-1 gap-8 py-8 main-container md:grid-cols-12 max-h-200"
+      class="grid w-full max-w-6xl min-h-0 grid-cols-1 gap-8 pb-8 mt-8 main-container md:grid-cols-12"
     >
       <!-- CONVERTER CONTAINER -->
       <div
         data-swapy-slot="converter"
-        class="md:col-span-5 hover:cursor-grab active:cursor-grabbing"
+        class="flex flex-col md:col-span-4 hover:cursor-grab active:cursor-grabbing"
       >
         <div
           data-swapy-item="converter"
-          class="flex flex-col gap-2 p-6 transition-all bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
+          class="flex flex-col flex-1 gap-2 p-6 transition-all bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
         >
-          <div class="flex items-center gap-1">
-            <div
-              class="flex items-center justify-center w-8 h-8 bg-indigo-500/20 rounded-xl"
-            >
-              <span class="font-bold text-indigo-400">⇄</span>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div
+                class="flex items-center justify-center w-8 h-8 bg-indigo-500/20 rounded-xl"
+              >
+                <span class="font-bold text-indigo-400">⇄</span>
+              </div>
+              <h2 class="text-xl font-bold text-slate-100">Quick Convert</h2>
             </div>
-            <h2 class="text-xl font-bold text-slate-100">Quick Convert</h2>
+            <!-- Drag Indicator Icon -->
+            <div class="transition-colors text-slate-600 hover:text-indigo-400">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="9" cy="12" r="1.5" />
+                <circle cx="9" cy="5" r="1.5" />
+                <circle cx="9" cy="19" r="1.5" />
+                <circle cx="15" cy="12" r="1.5" />
+                <circle cx="15" cy="5" r="1.5" />
+                <circle cx="15" cy="19" r="1.5" />
+              </svg>
+            </div>
           </div>
 
           <!-- Main conversion form -->
@@ -238,23 +280,49 @@ onUnmounted(() => {
       <!-- HISTORICAL DATA CONTAINER -->
       <div
         data-swapy-slot="history-graph"
-        class="md:col-span-7 hover:cursor-grab active:cursor-grabbing"
+        class="flex flex-col md:col-span-8 hover:cursor-grab active:cursor-grabbing"
       >
         <div
           data-swapy-item="history-graph"
-          class="flex flex-col h-full p-10 bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
+          class="flex flex-col flex-1 h-full p-10 bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
         >
-          <div class="flex items-center justify-between mb-20">
+          <div class="flex items-start justify-between mb-10">
             <div>
               <h3 class="text-xl font-bold text-slate-100">Historical Data</h3>
               <p class="mt-1 text-sm font-medium text-indigo-400/80">
                 {{ currentFromCurrency }} to {{ currentToCurrency }}
               </p>
             </div>
-            <div
-              class="px-4 py-2 text-xs font-bold text-indigo-400 border bg-indigo-500/10 rounded-xl border-indigo-500/20"
-            >
-              5Y HISTORY
+
+            <div class="flex items-center gap-4">
+              <div
+                class="px-4 py-2 text-xs font-bold text-indigo-400 border bg-indigo-500/10 rounded-xl border-indigo-500/20"
+              >
+                5Y HISTORY
+              </div>
+              <!-- Drag Indicator Icon -->
+              <div
+                class="transition-colors text-slate-600 hover:text-indigo-400"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="9" cy="12" r="1.5" />
+                  <circle cx="9" cy="5" r="1.5" />
+                  <circle cx="9" cy="19" r="1.5" />
+                  <circle cx="15" cy="12" r="1.5" />
+                  <circle cx="15" cy="5" r="1.5" />
+                  <circle cx="15" cy="19" r="1.5" />
+                </svg>
+              </div>
             </div>
           </div>
 
@@ -270,14 +338,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Scoped styles for deep overrides */
 :deep(input) {
   color: #f8fafc !important;
-  /* Removed fixed font size here to let the component control it */
   background: transparent !important;
 }
 
-/* Ensure the select menu behaves inside the container */
 :deep(select) {
   appearance: none;
   background-color: #1f2637;
@@ -292,7 +357,6 @@ onUnmounted(() => {
   background-size: 0.9em;
 }
 
-/* Utility to clean up number inputs */
 :deep(input::-webkit-outer-spin-button),
 :deep(input::-webkit-inner-spin-button) {
   -webkit-appearance: none;
