@@ -1,0 +1,6 @@
+allowBuilds:
+  '@nightwatch/nightwatch-inspector': true
+  chromedriver: true
+  esbuild: true
+  geckodriver: true
+  vue-demi: true
