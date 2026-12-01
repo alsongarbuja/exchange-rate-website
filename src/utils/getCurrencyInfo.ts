@@ -1,0 +1,243 @@
+export interface CurrencyInfo {
+  country: string;
+  symbol: string;
+  name: string;
+  subunit: string;
+  centralBank: string;
+  fact: string;
+}
+
+/**
+ * Static reference data (your API only returns the ISO code and name).
+ * Add more entries here and they show up in the Currency Info widget automatically.
+ */
+const CURRENCY_INFO: Record<string, CurrencyInfo> = {
+  USD: {
+    country: "United States",
+    symbol: "$",
+    name: "US Dollar",
+    subunit: "Cent",
+    centralBank: "Federal Reserve",
+    fact: "The most traded currency in the world and the main reserve currency held by central banks.",
+  },
+  EUR: {
+    country: "Eurozone",
+    symbol: "€",
+    name: "Euro",
+    subunit: "Cent",
+    centralBank: "European Central Bank",
+    fact: "Euro cash entered circulation in 2002 and is shared by most European Union members.",
+  },
+  GBP: {
+    country: "United Kingdom",
+    symbol: "£",
+    name: "Pound Sterling",
+    subunit: "Penny",
+    centralBank: "Bank of England",
+    fact: "The oldest currency still in use, with roots going back over 1,200 years.",
+  },
+  JPY: {
+    country: "Japan",
+    symbol: "¥",
+    name: "Japanese Yen",
+    subunit: "Sen (no longer used)",
+    centralBank: "Bank of Japan",
+    fact: "Prices are quoted in whole yen because there is no everyday subunit.",
+  },
+  NPR: {
+    country: "Nepal",
+    symbol: "Rs",
+    name: "Nepalese Rupee",
+    subunit: "Paisa",
+    centralBank: "Nepal Rastra Bank",
+    fact: "Pegged to the Indian rupee at 1.6 NPR for every 1 INR since 1993.",
+  },
+  INR: {
+    country: "India",
+    symbol: "₹",
+    name: "Indian Rupee",
+    subunit: "Paisa",
+    centralBank: "Reserve Bank of India",
+    fact: "The ₹ symbol was officially adopted in 2010.",
+  },
+  AUD: {
+    country: "Australia",
+    symbol: "$",
+    name: "Australian Dollar",
+    subunit: "Cent",
+    centralBank: "Reserve Bank of Australia",
+    fact: "Australia was the first country to issue polymer banknotes.",
+  },
+  CAD: {
+    country: "Canada",
+    symbol: "$",
+    name: "Canadian Dollar",
+    subunit: "Cent",
+    centralBank: "Bank of Canada",
+    fact: "Nicknamed the loonie, after the bird on the one-dollar coin.",
+  },
+  CHF: {
+    country: "Switzerland",
+    symbol: "CHF",
+    name: "Swiss Franc",
+    subunit: "Rappen",
+    centralBank: "Swiss National Bank",
+    fact: "Widely seen as a safe-haven currency during market turmoil.",
+  },
+  CNY: {
+    country: "China",
+    symbol: "¥",
+    name: "Renminbi (Yuan)",
+    subunit: "Jiao / Fen",
+    centralBank: "People's Bank of China",
+    fact: "Tightly managed rather than freely floating, with a daily trading band.",
+  },
+  SGD: {
+    country: "Singapore",
+    symbol: "$",
+    name: "Singapore Dollar",
+    subunit: "Cent",
+    centralBank: "Monetary Authority of Singapore",
+    fact: "Singapore steers policy through the exchange rate rather than interest rates.",
+  },
+  AED: {
+    country: "United Arab Emirates",
+    symbol: "د.إ",
+    name: "UAE Dirham",
+    subunit: "Fils",
+    centralBank: "Central Bank of the UAE",
+    fact: "Pegged to the US dollar at about 3.6725 dirhams.",
+  },
+  SAR: {
+    country: "Saudi Arabia",
+    symbol: "﷼",
+    name: "Saudi Riyal",
+    subunit: "Halala",
+    centralBank: "Saudi Central Bank",
+    fact: "Pegged to the US dollar at 3.75 riyals.",
+  },
+  QAR: {
+    country: "Qatar",
+    symbol: "﷼",
+    name: "Qatari Riyal",
+    subunit: "Dirham",
+    centralBank: "Qatar Central Bank",
+    fact: "Pegged to the US dollar at 3.64 riyals.",
+  },
+  KWD: {
+    country: "Kuwait",
+    symbol: "د.ك",
+    name: "Kuwaiti Dinar",
+    subunit: "Fils",
+    centralBank: "Central Bank of Kuwait",
+    fact: "Usually ranked as the highest-valued currency unit in the world.",
+  },
+  KRW: {
+    country: "South Korea",
+    symbol: "₩",
+    name: "South Korean Won",
+    subunit: "Jeon (no longer used)",
+    centralBank: "Bank of Korea",
+    fact: "Amounts look large because the won has no everyday subunit.",
+  },
+  MYR: {
+    country: "Malaysia",
+    symbol: "RM",
+    name: "Malaysian Ringgit",
+    subunit: "Sen",
+    centralBank: "Bank Negara Malaysia",
+    fact: "Ringgit means jagged in Malay, after the serrated edges of old silver dollars.",
+  },
+  THB: {
+    country: "Thailand",
+    symbol: "฿",
+    name: "Thai Baht",
+    subunit: "Satang",
+    centralBank: "Bank of Thailand",
+    fact: "The baht began as a unit of weight for silver.",
+  },
+  NZD: {
+    country: "New Zealand",
+    symbol: "$",
+    name: "New Zealand Dollar",
+    subunit: "Cent",
+    centralBank: "Reserve Bank of New Zealand",
+    fact: "Nicknamed the kiwi.",
+  },
+  SEK: {
+    country: "Sweden",
+    symbol: "kr",
+    name: "Swedish Krona",
+    subunit: "Öre",
+    centralBank: "Sveriges Riksbank",
+    fact: "Sweden's Riksbank, founded in 1668, is the world's oldest central bank.",
+  },
+  NOK: {
+    country: "Norway",
+    symbol: "kr",
+    name: "Norwegian Krone",
+    subunit: "Øre",
+    centralBank: "Norges Bank",
+    fact: "Often moves with oil prices because of Norway's large petroleum sector.",
+  },
+  HKD: {
+    country: "Hong Kong",
+    symbol: "HK$",
+    name: "Hong Kong Dollar",
+    subunit: "Cent",
+    centralBank: "Hong Kong Monetary Authority",
+    fact: "Linked to the US dollar since 1983 and held within a narrow band.",
+  },
+  BRL: {
+    country: "Brazil",
+    symbol: "R$",
+    name: "Brazilian Real",
+    subunit: "Centavo",
+    centralBank: "Banco Central do Brasil",
+    fact: "Introduced in 1994 to end a long period of hyperinflation.",
+  },
+  ZAR: {
+    country: "South Africa",
+    symbol: "R",
+    name: "South African Rand",
+    subunit: "Cent",
+    centralBank: "South African Reserve Bank",
+    fact: "Named after the Witwatersrand, the gold-rich ridge around Johannesburg.",
+  },
+  MXN: {
+    country: "Mexico",
+    symbol: "$",
+    name: "Mexican Peso",
+    subunit: "Centavo",
+    centralBank: "Banco de México",
+    fact: "One of the most traded emerging-market currencies.",
+  },
+  PKR: {
+    country: "Pakistan",
+    symbol: "Rs",
+    name: "Pakistani Rupee",
+    subunit: "Paisa",
+    centralBank: "State Bank of Pakistan",
+    fact: "Rupee comes from the Sanskrit word for silver.",
+  },
+  BDT: {
+    country: "Bangladesh",
+    symbol: "৳",
+    name: "Bangladeshi Taka",
+    subunit: "Poisha",
+    centralBank: "Bangladesh Bank",
+    fact: "The taka replaced the Pakistani rupee after independence in 1972.",
+  },
+  LKR: {
+    country: "Sri Lanka",
+    symbol: "Rs",
+    name: "Sri Lankan Rupee",
+    subunit: "Cent",
+    centralBank: "Central Bank of Sri Lanka",
+    fact: "The rupee has been in use there since 1872.",
+  },
+};
+
+export function getCurrencyInfo(code: string): CurrencyInfo | null {
+  return CURRENCY_INFO[code] ?? null;
+}

@@ -1,13 +1,26 @@
 <script setup lang="ts">
 import Chart from "chart.js/auto";
 import { createSwapy, type Swapy } from "swapy";
-import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from "vue";
 import { storeToRefs } from "pinia";
 
+import "@/assets/liquid-glass.css";
 import { useCurrencyStore } from "@/stores/currencies";
-import ConversionInputField from "@/components/ConversionInputField.vue";
+import QuickConvertWidget from "@/components/widgets/QuickConvertWidget.vue";
+import HistoryChartWidget from "@/components/widgets/HistoryChartWidget.vue";
+import RateSnapshotWidget from "@/components/widgets/RateSnapshotWidget.vue";
+import RangeStatsWidget from "@/components/widgets/RangeStatsWidget.vue";
+import CurrencyInfoWidget from "@/components/widgets/CurrencyInfoWidget.vue";
 import { debounce } from "@/utils/helper";
 import { API } from "@/utils/constant";
+import type { RangeStats, Sparkline } from "@/utils/helper";
 
 const currentFromCurrency = ref("");
 const currentToCurrency = ref("");
@@ -25,6 +38,9 @@ const container = ref<HTMLDivElement | null>();
 
 const currentRates = ref<Rate[]>([]);
 
+// Latest From -> To rate, captured from the existing /rate call (no extra requests)
+const liveRate = ref<number | null>(null);
+
 function convert(
   base: string,
   quote: string,
@@ -36,6 +52,9 @@ function convert(
     .then((d) => {
       const convertedAmount = (amount * d.rate).toFixed(2);
       isProgrammaticUpdate.value = true;
+
+      const r = Number(d.rate);
+      if (r) liveRate.value = isOpposite ? 1 / r : r;
 
       if (!isOpposite) toAmount.value = convertedAmount;
       else fromAmount.value = convertedAmount;
@@ -80,6 +99,11 @@ function updateChart(rates: Rate[]) {
 
   if (chartInstance.value) chartInstance.value.destroy();
 
+  const fill = ctx.getContext("2d")?.createLinearGradient(0, 0, 0, 380);
+  fill?.addColorStop(0, "rgba(125, 211, 252, 0.35)");
+  fill?.addColorStop(0.6, "rgba(129, 140, 248, 0.10)");
+  fill?.addColorStop(1, "rgba(129, 140, 248, 0)");
+
   chartInstance.value = new Chart(ctx, {
     type: "line",
     data: {
@@ -88,26 +112,46 @@ function updateChart(rates: Rate[]) {
         {
           label: `${currentFromCurrency.value} / ${currentToCurrency.value}`,
           data: values,
-          borderColor: "#818CF8",
-          backgroundColor: "rgba(129, 140, 248, 0.1)",
+          borderColor: "#A5D8FF",
+          borderWidth: 2.5,
+          backgroundColor: fill ?? "rgba(129, 140, 248, 0.1)",
           fill: true,
           tension: 0.4,
           pointRadius: 0,
+          pointHoverRadius: 6,
+          pointHoverBackgroundColor: "#ffffff",
+          pointHoverBorderColor: "#7DD3FC",
+          pointHoverBorderWidth: 3,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "rgba(20, 24, 45, 0.85)",
+          borderColor: "rgba(255, 255, 255, 0.18)",
+          borderWidth: 1,
+          titleColor: "rgba(255,255,255,0.6)",
+          bodyColor: "#ffffff",
+          padding: 12,
+          cornerRadius: 14,
+          displayColors: false,
+        },
+      },
       scales: {
         y: {
-          grid: { color: "rgba(71, 85, 105, 0.1)" },
-          ticks: { color: "#64748b" },
+          grid: { color: "rgba(255, 255, 255, 0.06)" },
+          border: { display: false },
+          ticks: { color: "rgba(255, 255, 255, 0.45)" },
         },
         x: {
           grid: { display: false },
-          ticks: { color: "#64748b", maxTicksLimit: 10 },
+          border: { display: false },
+          ticks: { color: "rgba(255, 255, 255, 0.45)", maxTicksLimit: 10 },
         },
       },
     },
@@ -163,7 +207,67 @@ watch(toAmount, (newVal, oldVal) => {
   }
 });
 
+/* ------------------------------------------------------------------ */
+/* Display data for the widgets (built from the history already fetched) */
+/* ------------------------------------------------------------------ */
+
+// Header clock
+const now = ref(new Date());
+let clockTimer: number | undefined;
+const dateLabel = computed(() =>
+  now.value.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }),
+);
+const timeLabel = computed(() =>
+  now.value.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  }),
+);
+
+const rateValues = computed(() =>
+  currentRates.value
+    .map((r) => Number(r.rate))
+    .filter((n) => Number.isFinite(n)),
+);
+
+const stats = computed<RangeStats | null>(() => {
+  const v = rateValues.value;
+  if (!v.length) return null;
+  const high = Math.max(...v);
+  const low = Math.min(...v);
+  const avg = v.reduce((sum, n) => sum + n, 0) / v.length;
+  const first = v[0];
+  const last = v[v.length - 1];
+  const change = first ? ((last - first) / first) * 100 : 0;
+  const position = high === low ? 50 : ((last - low) / (high - low)) * 100;
+  return { high, low, avg, change, last, position };
+});
+
+const sparkline = computed<Sparkline>(() => {
+  const v = rateValues.value.slice(-36);
+  if (v.length < 2) return { line: "", area: "" };
+  const min = Math.min(...v);
+  const max = Math.max(...v);
+  const span = max - min || 1;
+  const points = v.map((n, i) => [
+    (i / (v.length - 1)) * 200,
+    52 - ((n - min) / span) * 46,
+  ]);
+  const line = points
+    .map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+    .join(" ");
+  return { line, area: `${line} L200,56 L0,56 Z` };
+});
+
 onMounted(async () => {
+  clockTimer = window.setInterval(() => {
+    now.value = new Date();
+  }, 30000);
+
   if (container.value) {
     swapy.value = createSwapy(container.value);
 
@@ -194,176 +298,261 @@ onMounted(async () => {
 
 onUnmounted(() => {
   swapy.value?.destroy();
+  if (clockTimer) window.clearInterval(clockTimer);
 });
 </script>
 
 <template>
   <main
-    class="h-screen w-screen bg-[#0B0F1A] flex flex-col gap-4 items-center justify-center p-4 md:p-12 overflow-hidden"
+    class="relative min-h-screen w-full overflow-x-hidden bg-[#05070F] text-white antialiased"
   >
-    <!-- PAGE TITLE -->
-    <div class="mb-8 text-center select-none">
-      <h1
-        class="text-4xl font-extrabold tracking-tight text-transparent md:text-5xl bg-clip-text bg-linear-to-r from-indigo-400 to-cyan-400"
-      >
-        Global Currency Exchange
-      </h1>
-      <p class="mt-2 text-sm font-medium text-slate-400">
-        Drag and drop panels to arrange your workspace
-      </p>
+    <!-- AMBIENT BACKDROP: colour for the glass to refract -->
+    <div
+      class="pointer-events-none fixed inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      <div class="blob blob-a"></div>
+      <div class="blob blob-b"></div>
+      <div class="blob blob-c"></div>
+      <div class="blob blob-d"></div>
     </div>
 
     <div
-      ref="container"
-      class="grid w-full max-w-6xl min-h-0 grid-cols-1 gap-8 pb-8 mt-8 main-container md:grid-cols-12"
+      class="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 md:px-8 md:py-12"
     >
-      <!-- CONVERTER CONTAINER -->
-      <div
-        data-swapy-slot="converter"
-        class="flex flex-col md:col-span-4 hover:cursor-grab active:cursor-grabbing"
+      <!-- HEADER -->
+      <header
+        class="flex flex-col gap-5 select-none md:flex-row md:items-center md:justify-between"
       >
-        <div
-          data-swapy-item="converter"
-          class="flex flex-col flex-1 gap-2 p-6 transition-all bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
-        >
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div
-                class="flex items-center justify-center w-8 h-8 bg-indigo-500/20 rounded-xl"
-              >
-                <span class="font-bold text-indigo-400">⇄</span>
-              </div>
-              <h2 class="text-xl font-bold text-slate-100">Quick Convert</h2>
-            </div>
-            <!-- Drag Indicator Icon -->
-            <div class="transition-colors text-slate-600 hover:text-indigo-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <circle cx="9" cy="12" r="1.5" />
-                <circle cx="9" cy="5" r="1.5" />
-                <circle cx="9" cy="19" r="1.5" />
-                <circle cx="15" cy="12" r="1.5" />
-                <circle cx="15" cy="5" r="1.5" />
-                <circle cx="15" cy="19" r="1.5" />
-              </svg>
-            </div>
-          </div>
-
-          <!-- Main conversion form -->
-          <div class="flex flex-col justify-center gap-4 grow">
-            <ConversionInputField
-              label="From"
-              v-model:currentCurrency="currentFromCurrency"
-              v-model:amount="fromAmount"
-              :currencies="currencies"
-            />
-
-            <ConversionInputField
-              label="To"
-              v-model:currentCurrency="currentToCurrency"
-              v-model:amount="toAmount"
-              :currencies="currencies"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- HISTORICAL DATA CONTAINER -->
-      <div
-        data-swapy-slot="history-graph"
-        class="flex flex-col md:col-span-8 hover:cursor-grab active:cursor-grabbing"
-      >
-        <div
-          data-swapy-item="history-graph"
-          class="flex flex-col flex-1 h-full p-10 bg-[#161B29] shadow-2xl rounded-[2.5rem] border border-slate-800/50"
-        >
-          <div class="flex items-start justify-between mb-10">
-            <div>
-              <h3 class="text-xl font-bold text-slate-100">Historical Data</h3>
-              <p class="mt-1 text-sm font-medium text-indigo-400/80">
-                {{ currentFromCurrency }} to {{ currentToCurrency }}
-              </p>
-            </div>
-
-            <div class="flex items-center gap-4">
-              <div
-                class="px-4 py-2 text-xs font-bold text-indigo-400 border bg-indigo-500/10 rounded-xl border-indigo-500/20"
-              >
-                5Y HISTORY
-              </div>
-              <!-- Drag Indicator Icon -->
-              <div
-                class="transition-colors text-slate-600 hover:text-indigo-400"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <circle cx="9" cy="12" r="1.5" />
-                  <circle cx="9" cy="5" r="1.5" />
-                  <circle cx="9" cy="19" r="1.5" />
-                  <circle cx="15" cy="12" r="1.5" />
-                  <circle cx="15" cy="5" r="1.5" />
-                  <circle cx="15" cy="19" r="1.5" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
+        <div class="flex items-center gap-4">
           <div
-            class="relative w-full grow min-h-0 bg-[#0B0F1A]/30 rounded-2xl p-4"
+            class="glass-sm flex size-14 items-center justify-center rounded-2xl"
           >
-            <canvas id="historyChart"></canvas>
+            <svg
+              class="size-7 text-sky-200"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M17 3l4 4-4 4" />
+              <path d="M3 7h18" />
+              <path d="M7 21l-4-4 4-4" />
+              <path d="M21 17H3" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-3xl font-semibold tracking-tight md:text-4xl">
+              Global Currency Exchange
+            </h1>
+            <p class="mt-1 text-sm text-white/50">
+              {{ dateLabel }}, {{ timeLabel }}
+            </p>
           </div>
         </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div
+            class="glass-sm flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-white/80"
+          >
+            <span class="live-dot"></span>
+            Live rates
+          </div>
+          <div
+            class="glass-sm flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-white/60"
+          >
+            <div class="grip" aria-hidden="true"></div>
+            Drag panels to rearrange
+          </div>
+        </div>
+      </header>
+
+      <!-- WIDGET GRID -->
+      <div
+        ref="container"
+        class="main-container grid w-full min-h-0 grid-cols-1 gap-6 md:grid-cols-12"
+      >
+        <!-- CONVERTER CONTAINER -->
+        <div
+          data-swapy-slot="converter"
+          class="flex flex-col md:col-span-5 hover:cursor-grab active:cursor-grabbing"
+        >
+          <QuickConvertWidget
+            data-swapy-item="converter"
+            v-model:fromCurrency="currentFromCurrency"
+            v-model:toCurrency="currentToCurrency"
+            v-model:fromAmount="fromAmount"
+            v-model:toAmount="toAmount"
+            :currencies="currencies"
+            :live-rate="liveRate"
+          />
+        </div>
+
+        <!-- HISTORICAL DATA CONTAINER -->
+        <div
+          data-swapy-slot="history-graph"
+          class="flex flex-col md:col-span-7 hover:cursor-grab active:cursor-grabbing"
+        >
+          <HistoryChartWidget
+            data-swapy-item="history-graph"
+            :from-currency="currentFromCurrency"
+            :to-currency="currentToCurrency"
+          />
+        </div>
+
+        <!-- RATE SNAPSHOT -->
+        <div
+          data-swapy-slot="rate-snapshot"
+          class="flex flex-col md:col-span-4 hover:cursor-grab active:cursor-grabbing"
+        >
+          <RateSnapshotWidget
+            data-swapy-item="rate-snapshot"
+            :from-currency="currentFromCurrency"
+            :to-currency="currentToCurrency"
+            :rate="liveRate"
+            :change="stats ? stats.change : null"
+            :sparkline="sparkline"
+          />
+        </div>
+
+        <!-- 5-YEAR RANGE -->
+        <div
+          data-swapy-slot="stats"
+          class="flex flex-col md:col-span-4 hover:cursor-grab active:cursor-grabbing"
+        >
+          <RangeStatsWidget
+            data-swapy-item="stats"
+            :from-currency="currentFromCurrency"
+            :to-currency="currentToCurrency"
+            :stats="stats"
+          />
+        </div>
+
+        <!-- CURRENCY INFO -->
+        <div
+          data-swapy-slot="currency-info"
+          class="flex flex-col md:col-span-4 hover:cursor-grab active:cursor-grabbing"
+        >
+          <CurrencyInfoWidget
+            data-swapy-item="currency-info"
+            :from-currency="currentFromCurrency"
+            :to-currency="currentToCurrency"
+            :currencies="currencies"
+          />
+        </div>
       </div>
+
+      <footer class="pb-2 text-center text-xs text-white/30 select-none">
+        Rates are fetched live. Rearrange the panels to build your own
+        workspace.
+      </footer>
     </div>
   </main>
 </template>
 
 <style scoped>
-:deep(input) {
-  color: #f8fafc !important;
-  background: transparent !important;
+/* ---------- Ambient background ---------- */
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.55;
+  animation: drift 28s ease-in-out infinite alternate;
+}
+.blob-a {
+  width: 520px;
+  height: 520px;
+  top: -140px;
+  left: -120px;
+  background: #4f46e5;
+}
+.blob-b {
+  width: 460px;
+  height: 460px;
+  top: 12%;
+  right: -140px;
+  background: #0ea5e9;
+  animation-delay: -8s;
+}
+.blob-c {
+  width: 520px;
+  height: 520px;
+  bottom: -180px;
+  left: 18%;
+  background: #c026d3;
+  opacity: 0.4;
+  animation-delay: -15s;
+}
+.blob-d {
+  width: 360px;
+  height: 360px;
+  bottom: 8%;
+  right: 10%;
+  background: #14b8a6;
+  opacity: 0.35;
+  animation-delay: -4s;
 }
 
-:deep(select) {
-  appearance: none;
-  background-color: #1f2637;
-  border: 1px solid #334155;
-  color: #818cf8 !important;
-  font-weight: 700;
-  border-radius: 10px;
-  padding: 4px 28px 4px 10px;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818CF8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 0.9em;
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(60px, 40px, 0) scale(1.12);
+  }
 }
 
-:deep(input::-webkit-outer-spin-button),
-:deep(input::-webkit-inner-spin-button) {
-  -webkit-appearance: none;
-  margin: 0;
+@media (prefers-reduced-motion: reduce) {
+  .blob {
+    animation: none;
+  }
 }
 
-:deep(input[type="number"]) {
-  -moz-appearance: textfield;
+/* ---------- Live indicator ---------- */
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #34d399;
+  box-shadow: 0 0 10px #34d399;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #34d399;
+  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after {
+    animation: none;
+  }
+}
+
+/* ---------- Swapy drag feedback ---------- */
+[data-swapy-slot] {
+  border-radius: 2rem;
+  transition: background 0.2s ease;
+}
+[data-swapy-slot][data-swapy-highlighted] {
+  background: rgba(255, 255, 255, 0.04);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.25);
+  outline-offset: 4px;
+}
+[data-swapy-item][data-swapy-dragging] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 40px 80px -20px rgba(0, 0, 0, 0.75);
 }
 </style>
