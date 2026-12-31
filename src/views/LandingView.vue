@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import Chart from "chart.js/auto";
 import { createSwapy, type Swapy } from "swapy";
-import {
-  computed,
-  nextTick,
-  onMounted,
-  onUnmounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 
 import "@/assets/liquid-glass.css";
@@ -18,12 +11,12 @@ import HistoryChartWidget from "@/components/widgets/HistoryChartWidget.vue";
 import RateSnapshotWidget from "@/components/widgets/RateSnapshotWidget.vue";
 import RangeStatsWidget from "@/components/widgets/RangeStatsWidget.vue";
 import CurrencyInfoWidget from "@/components/widgets/CurrencyInfoWidget.vue";
-import { debounce } from "@/utils/helper";
+import { debounce, type RangeStats, type Sparkline } from "@/utils/helper";
 import { API } from "@/utils/constant";
-import type { RangeStats, Sparkline } from "@/utils/helper";
 
 const currentFromCurrency = ref("");
 const currentToCurrency = ref("");
+const timeline = ref("5 years");
 
 const fromAmount = ref("1");
 const toAmount = ref("");
@@ -32,6 +25,12 @@ const isProgrammaticUpdate = ref(false);
 
 const currencyStore = useCurrencyStore();
 const { currencies } = storeToRefs(currencyStore);
+
+const TIMELINES = [
+  { value: "5 years" },
+  { value: "1 year" },
+  { value: "month" },
+];
 
 const swapy = ref<Swapy | null>(null);
 const container = ref<HTMLDivElement | null>();
@@ -77,12 +76,22 @@ const chartInstance = ref<Chart | null>(null);
 async function fetchHistory() {
   const end = new Date().toISOString().split("T")[0];
   const start = new Date();
-  start.setFullYear(start.getFullYear() - 5);
+  let grouping: string = "month";
+
+  if (timeline.value === "1 year") {
+    start.setFullYear(start.getFullYear() - 1);
+  } else if (timeline.value === "month") {
+    start.setMonth(start.getMonth() - 1);
+    grouping = "week";
+  } else {
+    start.setFullYear(start.getFullYear() - 5);
+  }
+
   const startStr = start.toISOString().split("T")[0];
 
   try {
     const resp = await fetch(
-      `${API}/rates?base=${currentFromCurrency.value}&quotes=${currentToCurrency.value}&from=${startStr}&to=${end}&group=month`,
+      `${API}/rates?base=${currentFromCurrency.value}&quotes=${currentToCurrency.value}&from=${startStr}&to=${end}&group=${grouping}`,
     );
     const data = await resp.json();
     currentRates.value = data;
@@ -99,6 +108,7 @@ function updateChart(rates: Rate[]) {
 
   if (chartInstance.value) chartInstance.value.destroy();
 
+  // Soft glowing fill under the line
   const fill = ctx.getContext("2d")?.createLinearGradient(0, 0, 0, 380);
   fill?.addColorStop(0, "rgba(125, 211, 252, 0.35)");
   fill?.addColorStop(0.6, "rgba(129, 140, 248, 0.10)");
@@ -157,6 +167,10 @@ function updateChart(rates: Rate[]) {
     },
   });
 }
+
+watch([timeline], () => {
+  fetchHistory();
+});
 
 watch(
   [currentFromCurrency, currentToCurrency],
@@ -272,11 +286,11 @@ onMounted(async () => {
     swapy.value = createSwapy(container.value);
 
     swapy.value?.onSwap((event) => {
-      // setTimeout(() => {
-      //   if (currentRates.value.length > 0) {
-      //     updateChart(currentRates.value);
-      //   }
-      // }, 50);
+      setTimeout(() => {
+        if (currentRates.value.length > 0) {
+          updateChart(currentRates.value);
+        }
+      }, 300);
     });
   }
 
@@ -304,7 +318,7 @@ onUnmounted(() => {
 
 <template>
   <main
-    class="relative min-h-screen w-full overflow-x-hidden bg-[#05070F] text-white antialiased"
+    class="relative min-h-dvh w-full overflow-x-hidden bg-[#05070F] text-white antialiased [color-scheme:dark]"
   >
     <!-- AMBIENT BACKDROP: colour for the glass to refract -->
     <div
@@ -399,6 +413,8 @@ onUnmounted(() => {
             data-swapy-item="history-graph"
             :from-currency="currentFromCurrency"
             :to-currency="currentToCurrency"
+            v-model:timeline="timeline"
+            :timelines="TIMELINES"
           />
         </div>
 
@@ -453,45 +469,60 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* ---------- Ambient background ---------- */
+/* ---------- Ambient background ----------
+   Soft radial gradients instead of filter: blur(). Big blurred, animated
+   layers behind backdrop-filter panels flicker and clip in Safari/WebKit. */
 .blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(110px);
-  opacity: 0.55;
+  will-change: transform;
   animation: drift 28s ease-in-out infinite alternate;
 }
 .blob-a {
-  width: 520px;
-  height: 520px;
-  top: -140px;
-  left: -120px;
-  background: #4f46e5;
+  width: 900px;
+  height: 900px;
+  top: -380px;
+  left: -300px;
+  background: radial-gradient(
+    closest-side,
+    rgba(79, 70, 229, 0.7),
+    rgba(79, 70, 229, 0)
+  );
 }
 .blob-b {
-  width: 460px;
-  height: 460px;
-  top: 12%;
-  right: -140px;
-  background: #0ea5e9;
+  width: 820px;
+  height: 820px;
+  top: 4%;
+  right: -320px;
+  background: radial-gradient(
+    closest-side,
+    rgba(14, 165, 233, 0.6),
+    rgba(14, 165, 233, 0)
+  );
   animation-delay: -8s;
 }
 .blob-c {
-  width: 520px;
-  height: 520px;
-  bottom: -180px;
-  left: 18%;
-  background: #c026d3;
-  opacity: 0.4;
+  width: 900px;
+  height: 900px;
+  bottom: -420px;
+  left: 12%;
+  background: radial-gradient(
+    closest-side,
+    rgba(192, 38, 211, 0.5),
+    rgba(192, 38, 211, 0)
+  );
   animation-delay: -15s;
 }
 .blob-d {
-  width: 360px;
-  height: 360px;
-  bottom: 8%;
-  right: 10%;
-  background: #14b8a6;
-  opacity: 0.35;
+  width: 640px;
+  height: 640px;
+  bottom: 0;
+  right: 4%;
+  background: radial-gradient(
+    closest-side,
+    rgba(20, 184, 166, 0.45),
+    rgba(20, 184, 166, 0)
+  );
   animation-delay: -4s;
 }
 
