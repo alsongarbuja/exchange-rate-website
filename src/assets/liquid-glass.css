@@ -5,17 +5,13 @@
   border-radius: 2rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background:
-    radial-gradient(
-      120% 70% at 15% 0%,
+    radial-gradient(120% 70% at 15% 0%,
       rgba(255, 255, 255, 0.16),
-      transparent 55%
-    ),
-    linear-gradient(
-      150deg,
+      transparent 55%),
+    linear-gradient(150deg,
       rgba(255, 255, 255, 0.09),
       rgba(255, 255, 255, 0.03) 50%,
-      rgba(255, 255, 255, 0.06)
-    );
+      rgba(255, 255, 255, 0.06));
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   backdrop-filter: blur(32px) saturate(180%);
   box-shadow:
@@ -27,17 +23,16 @@
     box-shadow 0.3s ease,
     border-color 0.3s ease;
 }
+
 .glass:hover {
   border-color: rgba(255, 255, 255, 0.22);
 }
 
 .glass-sm {
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.14),
-    rgba(255, 255, 255, 0.05)
-  );
+  background: linear-gradient(150deg,
+      rgba(255, 255, 255, 0.14),
+      rgba(255, 255, 255, 0.05));
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
   box-shadow:
@@ -51,14 +46,13 @@
   height: 21px;
   flex-shrink: 0;
   color: rgba(255, 255, 255, 0.35);
-  background-image: radial-gradient(
-    circle,
-    currentColor 1.5px,
-    transparent 1.8px
-  );
+  background-image: radial-gradient(circle,
+      currentColor 1.5px,
+      transparent 1.8px);
   background-size: 7px 7px;
   transition: color 0.2s ease;
 }
+
 .glass:hover .grip {
   color: rgba(255, 255, 255, 0.6);
 }
@@ -69,11 +63,9 @@
 .swap-btn {
   border: 1px solid rgba(255, 255, 255, 0.25);
   color: #e0f2fe;
-  background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.26),
-    rgba(255, 255, 255, 0.1)
-  );
+  background: linear-gradient(150deg,
+      rgba(255, 255, 255, 0.26),
+      rgba(255, 255, 255, 0.1));
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   box-shadow:
@@ -84,18 +76,19 @@
     background 0.2s ease,
     border-color 0.2s ease;
 }
+
 .swap-btn:hover {
   scale: 1.04;
   border-color: rgba(255, 255, 255, 0.4);
-  background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.34),
-    rgba(255, 255, 255, 0.14)
-  );
+  background: linear-gradient(150deg,
+      rgba(255, 255, 255, 0.34),
+      rgba(255, 255, 255, 0.14));
 }
+
 .swap-btn:active {
   scale: 0.96;
 }
+
 .swap-btn:focus-visible {
   outline: 2px solid rgba(125, 211, 252, 0.7);
   outline-offset: 2px;
@@ -115,14 +108,17 @@
     color 0.2s ease,
     border-color 0.2s ease;
 }
+
 .chip:hover {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
+
 .chip:focus-visible {
   outline: 2px solid rgba(125, 211, 252, 0.7);
   outline-offset: 2px;
 }
+
 .chip-active {
   background: rgba(125, 211, 252, 0.2);
   border-color: rgba(125, 211, 252, 0.5);
@@ -140,13 +136,12 @@
   position: relative;
   height: 8px;
   border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    rgba(251, 113, 133, 0.55),
-    rgba(250, 204, 21, 0.5),
-    rgba(52, 211, 153, 0.6)
-  );
+  background: linear-gradient(90deg,
+      rgba(251, 113, 133, 0.55),
+      rgba(250, 204, 21, 0.5),
+      rgba(52, 211, 153, 0.6));
 }
+
 .range-thumb {
   position: absolute;
   top: 50%;
@@ -165,4 +160,32 @@
 select option {
   background: #12162a;
   color: #fff;
+}
+
+/* ---------- WebKit / Safari fixes ---------- */
+
+/* Safari doesn't render a backdrop-filter nested inside another backdrop-filter
+   (the inner element goes flat or disappears). Elements inside a .glass panel
+   already sit on blurred glass, so drop their own blur. */
+.glass .glass-sm,
+.glass .swap-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Keep each panel in its own stacking context so its backdrop doesn't
+   bleed into or flicker against neighbours while Swapy moves them. */
+.glass {
+  isolation: isolate;
+}
+
+/* Browsers without backdrop-filter: use a more solid fill so text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: rgba(24, 28, 52, 0.85);
+  }
+
+  .glass-sm {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }

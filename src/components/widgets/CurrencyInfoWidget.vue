@@ -30,12 +30,14 @@ const entries = computed(() =>
     <div class="flex items-center justify-between">
       <div>
         <h3 class="text-lg font-semibold tracking-tight">Currency Info</h3>
-        <p class="mt-1 text-sm text-white/45">About the pair you're converting</p>
+        <p class="mt-1 text-sm text-white/45">
+          About the pair you're converting
+        </p>
       </div>
       <div class="grip" aria-hidden="true"></div>
     </div>
 
-    <div class="flex flex-1 flex-col gap-3">
+    <div class="flex flex-1 flex-row gap-3">
       <section
         v-for="e in entries"
         :key="e.role"

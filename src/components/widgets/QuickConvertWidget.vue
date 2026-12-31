@@ -43,10 +43,9 @@ function swapCurrencies() {
   emit("update:toCurrency", previousFrom);
 }
 
-// Popular pair chips (set the "To" currency)
-const popularSymbols = ["EUR", "GBP", "JPY", "INR", "AUD", "CAD"];
-const popularPairs = computed(() =>
-  popularSymbols.filter(
+const quickSymbols = ["NPR", "EUR", "JPY", "INR", "AUD", "CAD"];
+const quickPairs = computed(() =>
+  quickSymbols.filter(
     (s) =>
       s !== props.fromCurrency && props.currencies.some((c) => c.symbol === s),
   ),
@@ -117,7 +116,7 @@ function pickTarget(symbol: string) {
 
     <!-- Rate line -->
     <div
-      class="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm"
+      class="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm"
     >
       <span class="text-white/50">Exchange rate</span>
       <span class="font-medium tabular-nums">
@@ -125,12 +124,12 @@ function pickTarget(symbol: string) {
       </span>
     </div>
 
-    <!-- Popular pairs -->
-    <div v-if="popularPairs.length" data-swapy-no-drag class="cursor-auto">
+    <!-- Quick pairs -->
+    <div v-if="quickPairs.length" data-swapy-no-drag class="cursor-auto">
       <p class="mb-2.5 text-xs text-white/45">Convert to</p>
       <div class="flex flex-wrap gap-2">
         <button
-          v-for="s in popularPairs"
+          v-for="s in quickPairs"
           :key="s"
           type="button"
           class="chip"

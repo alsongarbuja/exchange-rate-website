@@ -27,7 +27,7 @@ const countryName = computed(
   <!-- data-swapy-no-drag: lets people type and use the dropdown without starting a drag -->
   <div
     data-swapy-no-drag
-    class="field group cursor-auto rounded-3xl border border-white/10 bg-white/[0.05] p-5 transition-colors duration-300 hover:bg-white/[0.08] focus-within:border-white/30 focus-within:bg-white/[0.09]"
+    class="field group cursor-auto rounded-3xl border border-white/10 bg-white/5 p-5 transition-colors duration-300 hover:bg-white/8 focus-within:border-white/30 focus-within:bg-white/9"
   >
     <div class="mb-2 flex items-center justify-between gap-3">
       <span class="text-sm font-medium text-white/50">
