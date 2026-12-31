@@ -18,7 +18,6 @@ const entries = computed(() =>
     .map((e) => ({
       ...e,
       info: getCurrencyInfo(e.code),
-      // the API's own name, used when we have no extra details
       apiName:
         props.currencies.find((c) => c.symbol === e.code)?.country ?? e.code,
     })),
@@ -37,11 +36,11 @@ const entries = computed(() =>
       <div class="grip" aria-hidden="true"></div>
     </div>
 
-    <div class="flex flex-1 flex-row gap-3">
+    <div class="flex flex-1 flex-col gap-3">
       <section
         v-for="e in entries"
         :key="e.role"
-        class="flex flex-1 flex-col gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-4"
+        class="flex flex-1 flex-col gap-3 rounded-3xl border border-white/10 bg-white/5 p-4"
       >
         <div class="flex items-center gap-3">
           <div
@@ -71,14 +70,7 @@ const entries = computed(() =>
               <dt class="text-white/45">Subunit</dt>
               <dd class="text-right">{{ e.info.subunit }}</dd>
             </div>
-            <div class="flex justify-between gap-4">
-              <dt class="text-white/45">Central bank</dt>
-              <dd class="text-right">{{ e.info.centralBank }}</dd>
-            </div>
           </dl>
-          <p class="text-xs leading-relaxed text-white/55">
-            {{ e.info.fact }}
-          </p>
         </template>
         <p v-else class="text-xs leading-relaxed text-white/45">
           More details aren't available for this currency yet.
